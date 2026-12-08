@@ -39,7 +39,9 @@ commit is recorded in `UPSTREAM.md`.
    temporary directory outside any project, use that clone as
    `<tmp>/anthropic-document-skills` and skip to item 5.
 2. Create a new, empty temporary directory outside any project. Call it
-   `<tmp>`.
+   `<tmp>`. On Windows, build it under the long form of the temporary
+   folder (for example `%LOCALAPPDATA%/Temp`), not an 8.3 short name such as
+   `JOHNDO~1.XYZ`; see "Windows notes for agents" below.
 3. Check access without prompting for a password:
    `GIT_TERMINAL_PROMPT=0 git ls-remote --tags https://github.com/jpbaking/anthropic-document-skills`.
    If it fails with an authentication or not-found error, STOP. Tell the user
@@ -101,7 +103,6 @@ Write nothing in this step.
      required packages publish no wheels for them yet), whether `uv` is
      available, and on Windows whether the Python Install Manager (`py`) is;
    - `node` (22.13 or newer) and `npm`;
-   - on Windows, the PowerShell execution policy (`Get-ExecutionPolicy`);
    - what `python` and `markitdown` currently resolve to, if anything, and
      whether that program actually runs (on Windows, `python` often resolves
      to `%LOCALAPPDATA%/Microsoft/WindowsApps/python.exe`, which is either a
@@ -122,6 +123,18 @@ Write nothing in this step.
    `<src>/runtime/requirements.txt` and `<src>/runtime/package.json`. Say
    plainly that without the prerequisites the Python and Node parts of the
    runtime cannot be installed.
+8. If the user approves anything that needs elevated privileges or a `PATH`
+   change, collect **all** of it into one list before they do any of it, so
+   they act once and restart once:
+   - one combined elevated command for every approved program that needs
+     it (step 4.1);
+   - every directory that must be added to `PATH`: `~/.local/bin` at the top
+     (step 4.5), and the program directories that installers do not add (on
+     Windows, the last column of the winget table in step 4.1).
+   Then continue with everything you can do without them, and in the report
+   tell the user to do the list, open a new terminal, restart their agent,
+   and run this contract again. On Windows, expect this one restart; it is
+   normal. See "Resuming after the user installs programs".
 
 ## 3. Install the skills
 
@@ -138,6 +151,9 @@ harnesses share it:
 
 - Replace an existing copy entirely so no stale files remain. Never touch
   other skills.
+- Replace safely: copy the new skill into `<tmp>` first, then move the old
+  copy aside, move the new one into place, and delete the old one. An
+  interrupted copy then never leaves a half-written skill.
 - Do not install to `~/.gemini/skills/`, `~/.cline/skills/`, or
   `~/.config/opencode/skills/`.
 - Never copy from `<src>/.claude/skills/`; it is a contributor mirror.
@@ -157,8 +173,8 @@ Table 1, prerequisites for the toolkit's own runtime (steps 4.3 and 4.4):
 
 | Program | Needed for | macOS (Homebrew) | Linux | Windows |
 | --- | --- | --- | --- | --- |
-| `uv` (only if there is no Python 3.12 or 3.13) | Provides a per-user Python 3.13 without administrator rights | `brew install uv` | the distribution's `uv` package, or Astral's documented installer if the user prefers it | `winget install astral-sh.uv` or `scoop install uv` |
-| Node.js 22.13 or newer, with `npm` | Node packages (4.4) | `brew install node` | the distribution's `nodejs` and `npm` packages if they are 22.13 or newer; otherwise ask the user how they install Node.js | `winget install OpenJS.NodeJS.LTS` (machine-wide) or `scoop install nodejs-lts` (per-user) |
+| `uv` (only if there is no Python 3.12 or 3.13) | Provides a per-user Python 3.13 without administrator rights | `brew install uv` | the distribution's `uv` package, or Astral's documented installer if the user prefers it | `winget install -e --id astral-sh.uv` (per-user) or `scoop install uv` |
+| Node.js 22.13 or newer, with `npm` | Node packages (4.4) | `brew install node` | the distribution's `nodejs` and `npm` packages if they are 22.13 or newer; otherwise ask the user how they install Node.js | `winget install -e --id OpenJS.NodeJS.LTS` (elevated; adds itself to `PATH`) or `scoop install nodejs-lts` (per-user) |
 
 On Windows with the Python Install Manager, `py install 3.13` is an
 alternative to `uv` for getting Python 3.13.
@@ -175,6 +191,28 @@ Table 2, programs the skills call:
 | ImageMagick | `magick` | pdf forms (optional) | `brew install imagemagick` | `imagemagick` | `ImageMagick` |
 | Info-ZIP | `zip` | docx, pptx (repacking edited files) | preinstalled | `zip` | `zip` |
 
+On Windows, use these winget packages. They were tested on Windows 11
+x86-64. Scoop (`scoop install libreoffice poppler qpdf pandoc tesseract
+imagemagick zip`, with the `extras` bucket for LibreOffice) is a per-user
+alternative for users who already have it.
+
+| Program | winget ID | Elevated | Adds itself to `PATH` | Directory to add if not |
+| --- | --- | --- | --- | --- |
+| LibreOffice | `TheDocumentFoundation.LibreOffice` | yes | no | `C:\Program Files\LibreOffice\program` |
+| Poppler | `oschwartz10612.Poppler` | no | yes (user `Path`) | |
+| qpdf | `QPDF.QPDF` | yes | no | `C:\Program Files\qpdf\bin` (the folder name may include the version) |
+| pandoc | `JohnMacFarlane.Pandoc` | no | yes (user `Path`) | |
+| Tesseract | `UB-Mannheim.TesseractOCR` | yes | no | `C:\Program Files\Tesseract-OCR` |
+| ImageMagick | `ImageMagick.ImageMagick` | yes | yes | |
+| zip | `GnuWin32.Zip` | yes | no | `C:\Program Files (x86)\GnuWin32\bin` |
+
+Run per-user installs yourself, with `winget install -e --id <id>`. Combine
+the elevated ones into one command for the user, for example
+`winget install -e --id TheDocumentFoundation.LibreOffice; winget install -e --id QPDF.QPDF`,
+to run in an administrator PowerShell. Afterwards, check each directory in the
+last column exists (installers sometimes choose another location) and give
+the user the real paths.
+
 - Skip programs whose commands already resolve.
 - On other Linux distributions, find the equivalent packages with the
   system package manager and show the user the names you chose.
@@ -188,11 +226,6 @@ Table 2, programs the skills call:
   and machine-wide Windows installers do: give the user one combined command
   (for example `sudo apt-get install -y libreoffice poppler-utils qpdf pandoc tesseract-ocr imagemagick zip`)
   and wait for them to confirm it finished.
-- On Windows, find each program with `winget search` or `scoop search`, show
-  the user the package IDs you intend to use, and prefer user-scope installs.
-  Poppler and `zip` have no official Windows installers; community packages
-  such as scoop's `poppler` and `zip` work. Confirm afterwards that `soffice`,
-  the Poppler commands, and `zip` are on `PATH`.
 - The skills call `soffice` by name. If LibreOffice is installed but `soffice`
   does not resolve, tell the user where the binary is
   (macOS: `/Applications/LibreOffice.app/Contents/MacOS/soffice`; Windows:
@@ -245,20 +278,26 @@ Below, `<venv-python>` is `<data>/venv/bin/python` on macOS and Linux and
 
 1. Require `node` 22.13 or newer and `npm` (the locked `sharp` and
    `pdfjs-dist` versions need it), installed in step 4.1 if needed. A newly
-   installed Node.js may not be on this session's `PATH` yet; on Windows,
-   read the current user and machine `Path` values from the environment (or
-   use the program's full path) instead of assuming it is missing. If there
-   is still no suitable Node.js, STOP step 4.4 and report that the Node part
-   of the runtime is not installed.
-   On Windows, if PowerShell refuses to run `npm` because script execution
-   is disabled, run `npm.cmd` instead; do not change the execution policy.
+   installed Node.js may not be on this session's `PATH` yet: look for it at
+   its install location (Windows: `%ProgramFiles%/nodejs/node.exe`) before
+   deciding it is missing. If there is still no suitable Node.js, STOP step
+   4.4 and report that the Node part of the runtime is not installed.
 2. Copy `<src>/runtime/package.json` and `<src>/runtime/package-lock.json` to
    `<data>/node/`, then run `npm ci --no-fund --no-audit` in `<data>/node/`.
+   On Windows, run npm through Node itself, which works in any shell and is
+   not affected by PowerShell's execution policy:
+   `"<node.exe>" "<node directory>/node_modules/npm/bin/npm-cli.js" ci --no-fund --no-audit`.
+   Do not change the execution policy.
 3. Make the packages visible to `require()` from any directory through
    Node's built-in per-user module folder, `~/.node_modules`:
    - if `~/.node_modules` does not exist, create it as a link to
      `<data>/node/node_modules` (POSIX: a symbolic link; Windows: a directory
-     junction, for example `mklink /J "%USERPROFILE%\.node_modules" "<data>\node\node_modules"`);
+     junction, which needs no administrator rights). Node can make either in
+     any shell:
+     `node -e "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')" "<data>/node/node_modules" "<home>/.node_modules"`
+     where `<home>` is the user's home directory (the `'junction'` type is
+     ignored on POSIX). PowerShell's
+     `New-Item -ItemType Junction` or Command Prompt's `mklink /J` also work;
    - if it already is that link, leave it;
    - otherwise, STOP this sub-step, show the user what is there, and do not
      change it.
@@ -317,15 +356,23 @@ shell profiles or environment variables yourself.
 
 ### 4.6 Verify the dependencies
 
-Run these from a directory outside any project. Your own session's `PATH`
-may predate this install: run each check in a new shell whose `PATH` is the
-current user and system value (on Windows, read both `Path` values from the
-environment), and say in the report if you could not. Run only the checks
-for parts that were installed, and report the others as not installed:
+Run these from a directory outside any project. Run only the checks for
+parts that were installed, and report the others as not installed.
+
+Your own session's `PATH` predates anything installed or changed during this
+run. So:
+
+- if step 2.8 left the user a list of `PATH` changes or programs to install,
+  check each program by its full install path now, and leave the checks by
+  name to the next run of this contract, after the user has restarted;
+- otherwise, and on that next run, check by name: the session's `PATH` is
+  then current.
 
 1. Each approved command from 4.1 runs, for example `soffice --version`,
    `pdftoppm -v`, `qpdf --version`, `pandoc --version`,
-   `tesseract --version`, `magick -version`.
+   `tesseract --version`, `magick -version`. On Windows, `soffice.exe` is a
+   GUI program and prints nothing to a console; use `soffice.com --version`.
+   The smoke test in item 6 is the real check for LibreOffice.
 2. `python -c "import sys; print(sys.prefix)"` prints `<data>/venv`. If it
    does not, the launcher is not first on `PATH` or was not installed; run
    the remaining Python checks with `<venv-python>` and report it.
@@ -341,7 +388,10 @@ for parts that were installed, and report the others as not installed:
    temporary directory, create a small `.docx` (for example with the `docx`
    Node package), then run
    `python <src>/.agents/skills/docx/scripts/office/soffice.py --headless --convert-to pdf <file>.docx`
-   in that directory and confirm a PDF appears. Delete the directory.
+   in that directory and confirm a PDF appears. Delete the directory. An
+   installed copy of the skill (for example
+   `~/.agents/skills/docx/scripts/office/soffice.py`) is identical and works
+   as well, if `<src>` is gone.
 
 Report each failure with its output. Fix what is within this step's
 destinations; otherwise leave it for the user.
@@ -366,7 +416,9 @@ leave two active routes to the same skill.
 1. Compare every installed skill directory with
    `<src>/.agents/skills/<skill>/` byte for byte, including executable bits.
    Ignore `__pycache__` directories, which Python creates when the scripts
-   run; they do not count as local modifications here or in step 2.4.
+   run; they do not count as local modifications here or in step 2.4. On
+   Windows, NTFS stores no executable bits and Git Bash makes them up, so
+   compare file contents only.
    For example:
    - POSIX: `diff -r <source> <destination>`;
    - PowerShell: compare `Get-FileHash` results for every file in both trees.
@@ -408,6 +460,37 @@ leave two active routes to the same skill.
    - Codex: type `$` and select `pptx`;
    - OpenCode: `@pptx`;
    - Gemini CLI: name the skill in the prompt.
+
+## Resuming after the user installs programs
+
+When the user returns from the list in step 2.8 and asks you to run this
+contract again, run it in full: it is idempotent, so finished parts report no
+changes. You can keep it short:
+
+- In step 2, re-check only what the list was meant to fix (programs, `PATH`,
+  Node.js), plus the destinations, and say the rest is unchanged since the
+  previous report.
+- Step 3 finds identical copies and changes nothing.
+- In step 4, skip what already verifies, finish what was blocked (typically
+  the Node packages, `~/.node_modules`, and the launchers), and run every
+  check in 4.6 by name.
+
+## Windows notes for agents
+
+Shells on Windows can stall on some commands, possibly because security
+software scans every new process. When working on Windows:
+
+- Check that a program is installed by testing its known install path, and
+  call it by full path; avoid probing the whole `PATH` repeatedly with
+  `command -v`, `type -a`, or `where.exe`, which can hang.
+- Avoid wrapping commands in `cmd.exe /c` from other shells, and avoid
+  running `cygpath` in loops.
+- Give each probe a time limit and print a marker when it finishes, so a
+  stalled process is noticed instead of waited on.
+- Use the long form of the temporary folder (for example
+  `%LOCALAPPDATA%/Temp`). When the user name contains a dot or is long,
+  `%TEMP%` can be an 8.3 short name such as `JOHNDO~1.XYZ`, which some tools
+  mishandle.
 
 ## Update
 

@@ -85,11 +85,15 @@ later.
   `npm install` a missing package. With this toolkit's runtime installed,
   those installs should not be needed. Without it, an agent may install
   packages into whatever project it is working in.
-- **Only partly tested.** The install has been checked on macOS. A first
-  Windows 11 x64 run confirmed the skills and launchers install correctly but
-  stopped before the runtime (no Python 3.12/3.13 or Node.js), which led to
-  the current prerequisite steps. Linux and a full Windows run are still
-  pending.
+- **Only partly tested.** The full install, including LibreOffice
+  conversion through the Windows fix, has worked on Windows 11 x86-64 and been
+  checked on macOS. Linux, Windows on ARM64, and the harnesses other than
+  Claude Code have not been run end to end yet.
+- **Windows takes one restart.** Several programs need an administrator
+  install, and some installers do not add themselves to `PATH`. The installer
+  gives you one list (an elevated `winget` command and the folders to add to
+  your user `Path`); do it, restart your terminal and agent, and ask it to
+  run the install again to finish.
 - **Windows needs a workaround.** Upstream's LibreOffice wrapper crashes on
   stock Windows Python, which lacks `socket.AF_UNIX`. The toolkit adds a
   `sitecustomize.py` to its own Python environment to define it, so
