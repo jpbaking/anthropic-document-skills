@@ -1,0 +1,16 @@
+# Python packages imported by the docx, pptx, xlsx, and pdf skills' scripts and
+# code examples. Installed into the toolkit's own virtual environment.
+defusedxml
+lxml
+markitdown[docx,pdf,pptx,xls,xlsx]
+numpy
+openpyxl
+pandas
+pdf2image
+pdfplumber
+Pillow
+pypdf
+pypdfium2
+pytesseract
+python-pptx
+reportlab

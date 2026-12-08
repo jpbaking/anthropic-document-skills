@@ -1,0 +1,5 @@
+# Launchers are copied verbatim into users' PATH: POSIX shells reject CRLF
+# scripts, and Command Prompt expects CRLF batch files.
+runtime/bin/python text eol=lf
+runtime/bin/markitdown text eol=lf
+runtime/bin/*.cmd text eol=crlf

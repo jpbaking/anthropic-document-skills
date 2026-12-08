@@ -1,0 +1,9 @@
+#!/bin/sh
+# anthropic-document-skills launcher: runs the toolkit's Python environment.
+# No bytecode caches, so installed skill folders stay identical to their source.
+export PYTHONDONTWRITEBYTECODE=1
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    exec "$(cygpath -u "$LOCALAPPDATA")/anthropic-document-skills/venv/Scripts/python.exe" "$@" ;;
+esac
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/anthropic-document-skills/venv/bin/python" "$@"

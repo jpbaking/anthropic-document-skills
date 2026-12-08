@@ -1,0 +1,7 @@
+#!/bin/sh
+# anthropic-document-skills launcher: runs markitdown from the toolkit's Python environment.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    exec "$(cygpath -u "$LOCALAPPDATA")/anthropic-document-skills/venv/Scripts/markitdown.exe" "$@" ;;
+esac
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/anthropic-document-skills/venv/bin/markitdown" "$@"

@@ -1,0 +1,17 @@
+{
+  "name": "anthropic-document-skills-runtime",
+  "private": true,
+  "description": "Node packages required by the docx, pptx, xlsx, and pdf skills. Exposed to require() through ~/.node_modules.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "docx": "*",
+    "jszip": "*",
+    "pdf-lib": "*",
+    "pdfjs-dist": "*",
+    "pptxgenjs": "*",
+    "react": "*",
+    "react-dom": "*",
+    "react-icons": "*",
+    "sharp": "*"
+  }
+}

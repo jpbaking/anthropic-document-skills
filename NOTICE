@@ -1,0 +1,27 @@
+Anthropic document skills (agent-guided install toolkit)
+https://github.com/jpbaking/anthropic-document-skills
+
+This product includes software developed by Anthropic, PBC.
+
+  Source:   https://github.com/anthropics/skills
+  Paths:    skills/docx, skills/pptx, skills/xlsx, skills/pdf
+  Commit:   c82f95bc9d46711013adb11f692bcd915f559ce0 (see UPSTREAM.md)
+  License:  Apache License, Version 2.0
+
+The skills in .agents/skills/ (docx, pptx, xlsx, pdf), and their mirror in
+.claude/skills/, are unmodified copies of those upstream directories. Each
+keeps Anthropic's LICENSE.txt. Upstream ships no NOTICE file for them. Its
+THIRD_PARTY_NOTICES.md covers fonts, FFmpeg, imageio, and Pillow used by other
+skills in that repository; none of those files are included here.
+
+The XML schemas under */scripts/office/schemas/ are part of the upstream
+skills and are reproduced as published there (ECMA-376 / ISO/IEC 29500, and
+Microsoft Office extension schemas).
+
+Everything else in this repository (AGENT-INSTALL.md, runtime/, README.md,
+AGENTS.md, and the other top-level files) was written for this toolkit and is
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is not affiliated with, sponsored by, or endorsed by Anthropic.
+"Anthropic" and "Claude" are trademarks of Anthropic, PBC, used here only to
+describe the origin of the skills.
