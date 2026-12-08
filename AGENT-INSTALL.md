@@ -95,13 +95,18 @@ Write nothing in this step.
 5. Survey the runtime dependencies for step 4. Record the operating system,
    its version, and the CPU architecture (x86-64 or ARM64), the available
    package managers (`brew`, `apt-get`, `dnf`, `winget`, `scoop`), and
-   whether each command in the step 4.1 table resolves on `PATH`. Also
+   whether each command in the step 4.1 tables resolves on `PATH`. Also
    record:
-   - a Python 3.12 or 3.13 interpreter, and whether `uv` is available;
+   - a Python 3.12 or 3.13 interpreter (3.14 and newer cannot be used: some
+     required packages publish no wheels for them yet), whether `uv` is
+     available, and on Windows whether the Python Install Manager (`py`) is;
    - `node` (22.13 or newer) and `npm`;
+   - on Windows, the PowerShell execution policy (`Get-ExecutionPolicy`);
    - what `python` and `markitdown` currently resolve to, if anything, and
      whether that program actually runs (on Windows, `python` often resolves
-     to a Microsoft Store placeholder that only prints an install hint);
+     to `%LOCALAPPDATA%/Microsoft/WindowsApps/python.exe`, which is either a
+     Store placeholder that only prints an install hint or an alias for a
+     real Python);
    - whether `~/.node_modules` exists, and if so whether it is a link to
      `<data>/node/node_modules` (`<data>` is defined in step 4.2);
    - whether `~/.local/bin` is on `PATH`, and on Windows whether it comes
@@ -111,9 +116,12 @@ Write nothing in this step.
    destination and report it.
 7. Ask whether to install the runtime dependencies in step 4 (recommended:
    without them most skill scripts fail, and agents tend to `pip install` or
-   `npm install` into whatever project they are in). Show the exact system
-   packages you would install for this OS, and the Python and Node package
-   lists from `<src>/runtime/requirements.txt` and `<src>/runtime/package.json`.
+   `npm install` into whatever project they are in). Show the exact
+   prerequisites (step 4.1, table 1) and system packages (table 2) you would
+   install for this OS, and the Python and Node package lists from
+   `<src>/runtime/requirements.txt` and `<src>/runtime/package.json`. Say
+   plainly that without the prerequisites the Python and Node parts of the
+   runtime cannot be installed.
 
 ## 3. Install the skills
 
@@ -141,7 +149,21 @@ Skip this whole step if the user declined. Install only the packages the user
 approved. Never install into a project directory or into the operating
 system's own Python.
 
-### 4.1 System programs
+### 4.1 Prerequisites and system programs
+
+Install only what is missing, and only what the user approved.
+
+Table 1, prerequisites for the toolkit's own runtime (steps 4.3 and 4.4):
+
+| Program | Needed for | macOS (Homebrew) | Linux | Windows |
+| --- | --- | --- | --- | --- |
+| `uv` (only if there is no Python 3.12 or 3.13) | Provides a per-user Python 3.13 without administrator rights | `brew install uv` | the distribution's `uv` package, or Astral's documented installer if the user prefers it | `winget install astral-sh.uv` or `scoop install uv` |
+| Node.js 22.13 or newer, with `npm` | Node packages (4.4) | `brew install node` | the distribution's `nodejs` and `npm` packages if they are 22.13 or newer; otherwise ask the user how they install Node.js | `winget install OpenJS.NodeJS.LTS` (machine-wide) or `scoop install nodejs-lts` (per-user) |
+
+On Windows with the Python Install Manager, `py install 3.13` is an
+alternative to `uv` for getting Python 3.13.
+
+Table 2, programs the skills call:
 
 | Program | Commands used by the skills | Needed by | macOS (Homebrew) | Debian / Ubuntu | Fedora |
 | --- | --- | --- | --- | --- | --- |
@@ -196,10 +218,13 @@ Below, `<venv-python>` is `<data>/venv/bin/python` on macOS and Linux and
 `<data>/venv/Scripts/python.exe` on Windows.
 
 1. Use a Python 3.12 or 3.13 interpreter for the CPU architecture you
-   recorded. Newer and older versions break on some platforms: Intel Macs
-   have no package wheels for Python 3.14, and Windows on ARM64 has none for
-   3.10. If there is none and `uv` is available, `uv` can provide one;
-   otherwise ask the user to install Python 3.13 and stop this sub-step.
+   recorded. Do not use any other version, even if it is the only one
+   installed: required packages have no wheels for 3.14 on Intel Macs, none
+   for 3.15 anywhere, and none for 3.10 on Windows on ARM64. If there is no
+   3.12 or 3.13, use `uv` (installed in step 4.1 if needed), which downloads a
+   per-user Python 3.13 when it creates the environment. If you still have no
+   usable Python, STOP step 4.3, skip step 4.5, and report that the Python
+   part of the runtime is not installed.
 2. If `<data>/venv` exists but its Python is not 3.12 or 3.13, tell the user,
    and with their approval delete it and continue with item 3.
 3. If `<data>/venv` is missing, create a virtual environment there, for
@@ -219,8 +244,14 @@ Below, `<venv-python>` is `<data>/venv/bin/python` on macOS and Linux and
 ### 4.4 Node packages
 
 1. Require `node` 22.13 or newer and `npm` (the locked `sharp` and
-   `pdfjs-dist` versions need it). If missing or older, ask the user to
-   install a current Node.js LTS release and stop this sub-step.
+   `pdfjs-dist` versions need it), installed in step 4.1 if needed. A newly
+   installed Node.js may not be on this session's `PATH` yet; on Windows,
+   read the current user and machine `Path` values from the environment (or
+   use the program's full path) instead of assuming it is missing. If there
+   is still no suitable Node.js, STOP step 4.4 and report that the Node part
+   of the runtime is not installed.
+   On Windows, if PowerShell refuses to run `npm` because script execution
+   is disabled, run `npm.cmd` instead; do not change the execution policy.
 2. Copy `<src>/runtime/package.json` and `<src>/runtime/package-lock.json` to
    `<data>/node/`, then run `npm ci --no-fund --no-audit` in `<data>/node/`.
 3. Make the packages visible to `require()` from any directory through
@@ -238,6 +269,10 @@ Below, `<venv-python>` is `<data>/venv/bin/python` on macOS and Linux and
 The skills run their scripts as `python scripts/…` and run `markitdown`
 directly. Tiny launchers in `<src>/runtime/bin/` forward to the environment
 from step 4.3. Read every launcher file before copying it.
+
+Install launchers only if step 4.3 finished: `<venv-python>` exists and
+`markitdown` is installed beside it. Otherwise skip this step, so no launcher
+points at a missing environment.
 
 | OS | Launcher files to install in `~/.local/bin/` |
 | --- | --- |
@@ -267,15 +302,26 @@ For each launcher name (`python`, then `markitdown`):
    `~/.local/bin/`, creating the directory if needed.
 
 If `~/.local/bin` is not on `PATH`, or on Windows comes after another
-directory that provides `python`, tell the user what to change (on Windows,
-the user `Path` environment variable, and optionally turning off the
-`python.exe` app execution alias in Settings); do not edit shell profiles or
-environment variables yourself.
+directory that provides `python`, tell the user what to change; do not edit
+shell profiles or environment variables yourself.
+
+- POSIX: add `~/.local/bin` near the front of `PATH` in their shell profile.
+- Windows: put `%USERPROFILE%\.local\bin` at the top of the user `Path`,
+  above `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps`. Tell the user
+  to open "Edit environment variables for your account" from the Start menu,
+  edit `Path`, add `%USERPROFILE%\.local\bin` with New, and move it to the
+  top with Move Up. A directory in the system `Path` that provides `python`
+  still wins over it; if there is one, tell the user.
+- Either way, the change reaches only programs started afterwards: the user
+  must open a new terminal and restart their agent harness.
 
 ### 4.6 Verify the dependencies
 
-Run these from a directory outside any project, in a fresh shell so `PATH`
-lookups are current:
+Run these from a directory outside any project. Your own session's `PATH`
+may predate this install: run each check in a new shell whose `PATH` is the
+current user and system value (on Windows, read both `Path` values from the
+environment), and say in the report if you could not. Run only the checks
+for parts that were installed, and report the others as not installed:
 
 1. Each approved command from 4.1 runs, for example `soffice --version`,
    `pdftoppm -v`, `qpdf --version`, `pandoc --version`,
@@ -337,6 +383,13 @@ leave two active routes to the same skill.
 
 1. Delete `<tmp>`.
 2. Report:
+   - the runtime status first, in one line: **complete**, **partial**, or
+     **not installed**. If partial, list each part of step 4 that did not
+     finish (system programs, prerequisites, Python, Node, launchers, `PATH`),
+     which skill features will not work because of it, and the exact
+     commands the user must run; then tell the user to run this contract
+     again afterwards, which completes the missing parts without redoing the
+     rest;
    - the installed tag or commit SHA, and the upstream commit from
      `UPSTREAM.md`;
    - every file and directory created, replaced, or removed, including

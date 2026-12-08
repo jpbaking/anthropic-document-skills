@@ -85,9 +85,11 @@ later.
   `npm install` a missing package. With this toolkit's runtime installed,
   those installs should not be needed. Without it, an agent may install
   packages into whatever project it is working in.
-- **Only partly tested.** The install has been checked on macOS. The Linux
-  and Windows paths, including both Windows launchers, follow from code
-  review and package metadata and have not been run end to end yet.
+- **Only partly tested.** The install has been checked on macOS. A first
+  Windows 11 x64 run confirmed the skills and launchers install correctly but
+  stopped before the runtime (no Python 3.12/3.13 or Node.js), which led to
+  the current prerequisite steps. Linux and a full Windows run are still
+  pending.
 - **Windows needs a workaround.** Upstream's LibreOffice wrapper crashes on
   stock Windows Python, which lacks `socket.AF_UNIX`. The toolkit adds a
   `sitecustomize.py` to its own Python environment to define it, so
@@ -99,6 +101,14 @@ later.
   `grep`, and `python3`. Agents in Git Bash can run them as written; agents
   in PowerShell must translate them, and on Windows `python3` often resolves
   to a Microsoft Store placeholder.
+- **Restart after installing.** `PATH` changes reach only programs started
+  afterwards, so open a new terminal and restart your agent. On Windows,
+  `%USERPROFILE%\.local\bin` must be at the top of your user `Path`, above
+  `WindowsApps`, or `python` keeps running the system interpreter.
+- **Python 3.12 or 3.13 only.** Newer Pythons, including 3.15 from the
+  Windows Python Install Manager, cannot install all required packages yet.
+  If you have no 3.12 or 3.13, the installer uses `uv` to fetch a per-user
+  Python 3.13.
 - **The `python` launcher can shadow yours.** If you approve it while another
   `python` is on your `PATH`, putting `~/.local/bin` first makes `python` mean
   the toolkit's environment in every shell.
