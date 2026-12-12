@@ -10,7 +10,7 @@ user, per machine, into each selected harness's global discovery paths, and
 optionally installs the programs and libraries the skills' scripts need. This
 install never writes to a project, including its `.gitignore`.
 
-Source remote: `https://github.com/jpbaking/anthropic-document-skills`. If
+Source remote: `https://github.com/AgentTooling/anthropic-document-skills`. If
 the user named a fork, mirror, enterprise host, SSH remote, or tag,
 substitute it everywhere below.
 
@@ -43,14 +43,14 @@ commit is recorded in `UPSTREAM.md`.
    folder (for example `%LOCALAPPDATA%/Temp`), not an 8.3 short name such as
    `JOHNDO~1.XYZ`; see "Windows notes for agents" below.
 3. Check access without prompting for a password:
-   `GIT_TERMINAL_PROMPT=0 git ls-remote --tags https://github.com/jpbaking/anthropic-document-skills`.
+   `GIT_TERMINAL_PROMPT=0 git ls-remote --tags https://github.com/AgentTooling/anthropic-document-skills`.
    If it fails with an authentication or not-found error, STOP. Tell the user
    to authenticate the way they normally do for that host, for example
    `gh auth login --hostname <host>` then `gh auth setup-git --hostname <host>`,
    or loading their SSH key, and then to ask you to retry. Do not try raw or
    archive URLs instead.
 4. Clone, preferring plain git:
-   - `GIT_TERMINAL_PROMPT=0 git clone --depth 1 [--branch <tag>] https://github.com/jpbaking/anthropic-document-skills <tmp>/anthropic-document-skills`;
+   - `GIT_TERMINAL_PROMPT=0 git clone --depth 1 [--branch <tag>] https://github.com/AgentTooling/anthropic-document-skills <tmp>/anthropic-document-skills`;
    - or, if the user prefers `gh`:
      `gh repo clone <host>/<owner>/<repo> <tmp>/anthropic-document-skills -- --depth 1 [--branch <tag>]`
      (`<host>/` may be omitted for github.com).
@@ -495,7 +495,7 @@ software scans every new process. When working on Windows:
 ## Update
 
 To see whether a newer release exists, run
-`GIT_TERMINAL_PROMPT=0 git ls-remote --tags https://github.com/jpbaking/anthropic-document-skills` and compare it with the
+`GIT_TERMINAL_PROMPT=0 git ls-remote --tags https://github.com/AgentTooling/anthropic-document-skills` and compare it with the
 installed tag. Do not fetch a raw version file. Then run this contract again.
 It is idempotent: identical skill copies are replaced with identical copies,
 `npm ci` and the Python install reproduce the same environment from the

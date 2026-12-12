@@ -27,7 +27,7 @@ Paste this into any of the six harnesses:
 ```text
 Install Anthropic document skills. Using git with my existing credentials (do
 not download raw files or archives), clone
-https://github.com/jpbaking/anthropic-document-skills with --depth 1 and git's
+https://github.com/AgentTooling/anthropic-document-skills with --depth 1 and git's
 terminal prompt disabled (GIT_TERMINAL_PROMPT=0) into a new temporary
 directory outside any project. If the clone fails for lack of credentials,
 stop and tell me how to sign in. Then read AGENT-INSTALL.md from that clone
